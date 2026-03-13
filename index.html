@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <title>NATO Taaltraining | Full Squad Control</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #f0f4f8; color: #1e293b; font-family: 'Inter', sans-serif; }
+        
+        /* Sticky Note Basis */
+        .sticky-note { 
+            min-height: 200px; padding: 20px; 
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            transform: rotate(-1deg); transition: all 0.3s ease;
+            position: relative; border-radius: 2px;
+        }
+        .sticky-note:nth-child(even) { transform: rotate(1.5deg); }
+        .sticky-note:hover { transform: scale(1.05) rotate(0deg); z-index: 30; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2); }
+        
+        /* NATO Kleurenset (1-12) */
+        .color-0 { background-color: #fef9c3; border-bottom: 5px solid #facc15; } 
+        .color-1 { background-color: #dcfce7; border-bottom: 5px solid #4ade80; } 
+        .color-2 { background-color: #fee2e2; border-bottom: 5px solid #f87171; } 
+        .color-3 { background-color: #e0f2fe; border-bottom: 5px solid #60a5fa; } 
+        .color-4 { background-color: #f3e8ff; border-bottom: 5px solid #c084fc; } 
+        .color-5 { background-color: #ffedd5; border-bottom: 5px solid #fb923c; } 
+        .color-6 { background-color: #fae8ff; border-bottom: 5px solid #f472b6; } 
+        .color-7 { background-color: #f1f5f9; border-bottom: 5px solid #94a3b8; }
+        .color-8 { background-color: #fef3c7; border-bottom: 5px solid #d97706; }
+        .color-9 { background-color: #ecfeff; border-bottom: 5px solid #0891b2; }
+        .color-10 { background-color: #fff1f2; border-bottom: 5px solid #e11d48; }
+        .color-11 { background-color: #f0fdf4; border-bottom: 5px solid #16a34a; }
+
+        .thumb-tag { font-size: 9px; font-weight: 800; color: #475569; background: rgba(255,255,255,0.6); padding: 1px 5px; border-radius: 4px; margin: 1px; display: inline-block; border: 1px solid rgba(0,0,0,0.05); }
+        
+        #prikbord {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 2.5rem;
+            width: 100%;
+        }
+    </style>
+</head>
+<body class="p-6">
+
+    <div id="login-overlay" class="fixed inset-0 bg-slate-900 z-50 flex items-center justify-center p-4">
+        <div class="bg-white p-10 rounded-3xl shadow-2xl max-w-md w-full text-center">
+            <h2 class="text-2xl font-black mb-8 text-slate-800 uppercase tracking-tighter">NATO TAAL TRAINING</h2>
+            <input type="text" id="username" placeholder="Naam / Roepnummer" class="w-full p-4 border-2 rounded-2xl mb-4 outline-none focus:border-blue-500 font-bold text-lg">
+            <select id="klas" class="w-full p-4 border-2 rounded-2xl mb-8 bg-slate-50 font-bold text-slate-600 outline-none">
+                <option value="NATO_1_Alpha">NATO 1 - Alpha</option>
+                <option value="NATO_2_Bravo">NATO 2 - Bravo</option>
+                <option value="NATO_3_Charlie">NATO 3 - Charlie</option>
+                <option value="NATO_4_Delta">NATO 4 - Delta</option>
+                <option value="NATO_5_Echo">NATO 5 - Echo</option>
+                <option value="NATO_6_Foxtrot">NATO 6 - Foxtrot</option>
+                <option value="NATO_7_Golf">NATO 7 - Golf</option>
+                <option value="NATO_8_Hotel">NATO 8 - Hotel</option>
+                <option value="NATO_9_India">NATO 9 - India</option>
+                <option value="NATO_10_Juliett">NATO 10 - Juliett</option>
+                <option value="NATO_11_Kilo">NATO 11 - Kilo</option>
+                <option value="NATO_12_Lima">NATO 12 - Lima</option>
+                <option value="NATO_13_Mike">NATO 13 - Mike</option>
+            </select>
+            <div class="grid grid-cols-2 gap-4">
+                <button onclick="initApp('student')" class="bg-blue-600 text-white py-4 rounded-2xl font-black uppercase text-xs tracking-widest shadow-xl shadow-blue-200 active:scale-95 transition">Student</button>
+                <button onclick="initApp('oc')" class="bg-slate-800 text-white py-4 rounded-2xl font-black uppercase text-xs tracking-widest active:scale-95 transition">Docent</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="app-container" class="hidden max-w-7xl mx-auto">
+        
+        <div class="bg-white p-8 rounded-[2rem] shadow-sm border border-slate-200 mb-8 relative">
+            <div class="flex justify-between items-start mb-4">
+                <span class="px-4 py-1 rounded-full bg-slate-100 text-[10px] font-black uppercase tracking-widest text-slate-400">Huidige Opgave</span>
+                <div id="presence-counter" class="hidden font-black text-blue-600 text-[11px] bg-blue-50 px-3 py-1 rounded-lg border border-blue-100">
+                    LIVE: 0 STUDENTEN
+                </div>
+            </div>
+            
+            <p id="current-sentence" class="text-2xl font-semibold text-slate-800 leading-relaxed italic text-center">Wachten op start signaal...</p>
+            
+            <div id="oc-panel" class="hidden mt-8 pt-8 border-t border-slate-100 flex flex-col items-center gap-4">
+                <div class="flex gap-4">
+                    <button onclick="nextSentence()" class="bg-blue-600 text-white px-12 py-4 rounded-2xl font-black uppercase text-xs tracking-widest hover:bg-blue-700 transition-all shadow-xl shadow-blue-100">
+                        Volgende Zin ⮕
+                    </button>
+                </div>
+                <button onclick="clearBoard()" class="text-[10px] text-slate-300 font-bold uppercase hover:text-red-500 transition">Board Resetten</button>
+            </div>
+        </div>
+
+        <div id="student-input-area" class="hidden mb-12 group">
+            <div class="bg-slate-900 p-3 rounded-[1.5rem] shadow-2xl flex gap-3 focus-within:ring-4 ring-blue-500/20 transition-all">
+                <input type="text" id="correction-input" class="flex-1 bg-transparent p-4 text-white outline-none font-medium placeholder:text-slate-600 text-lg" placeholder="Verbeter de zin hier boven...">
+                <button onclick="submitCorrection()" class="bg-emerald-500 text-white px-12 rounded-xl font-black uppercase text-xs tracking-widest hover:bg-emerald-400 transition-all active:scale-95">Plaatsen</button>
+            </div>
+        </div>
+
+        <div id="prikbord"></div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getDatabase, ref, set, onValue, push, remove, update, onDisconnect } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyB12mTMBnuxdC4W4htyFO_C7Dnh3maVKew",
+            authDomain: "decoroefening.firebaseapp.com",
+            databaseURL: "https://decoroefening-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "decoroefening",
+            appId: "1:945998495824:web:a76dc7519b3b262a021155"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        let myName, myKlas, userRole;
+        let audioPing = new Audio('https://assets.mixkit.co/active_storage/sfx/2861/2861-preview.mp3');
+
+        const zinnen = [
+            "De getuige zei dat hij het slachtoffer zag lopen, die rende weg.",
+            "Het voertuig, die gestolen was, werd teruggevonden.",
+            "De verdachte ontkende de feiten ten stelligste, echter hij gaf toe aanwezig te zijn geweest.",
+            "De aangever verklaarde dat zijn fiets, welke blauw van kleur was, gestolen was.",
+            "De getuige verklaarde dat hij het incident zag gebeuren, en hij hoorde een harde knal.",
+            "De aangever deed aangifte van diefstal van zijn portemonnee, welke gevuld was met geld.",
+            "Het pand, die doorzocht werd, was leeg.",
+            "De aangever verklaarde dat zijn telefoon, welke zwart van kleur was, verdwenen was."
+        ];
+
+        window.initApp = (role) => {
+            myName = document.getElementById('username').value.trim();
+            myKlas = document.getElementById('klas').value;
+            userRole = role;
+            if(!myName) return alert("Roepnummer?");
+
+            document.getElementById('login-overlay').style.display = 'none';
+            document.getElementById('app-container').classList.remove('hidden');
+
+            if(role === 'oc') {
+                document.getElementById('oc-panel').classList.remove('hidden');
+                document.getElementById('presence-counter').classList.remove('hidden');
+            } else {
+                document.getElementById('student-input-area').classList.remove('hidden');
+                // Presence logica voor studenten
+                const pRef = ref(db, `${myKlas}/presence/${myName.replace(/\W/g, '')}`);
+                set(pRef, true);
+                onDisconnect(pRef).remove();
+            }
+            startListeners();
+        };
+
+        window.nextSentence = () => {
+            onValue(ref(db, `${myKlas}/current_sentence/index`), (snap) => {
+                let currentIdx = snap.val() !== null ? snap.val() : -1;
+                let nextIdx = (currentIdx + 1) % zinnen.length;
+                set(ref(db, `${myKlas}/current_sentence`), { text: zinnen[nextIdx], index: nextIdx, ts: Date.now() });
+                remove(ref(db, `${myKlas}/notes`));
+            }, { onlyOnce: true });
+        };
+
+        window.submitCorrection = () => {
+            const val = document.getElementById('correction-input').value.trim();
+            if(!val) return;
+            onValue(ref(db, `${myKlas}/notes`), (snap) => {
+                const count = snap.size || 0;
+                push(ref(db, `${myKlas}/notes`), {
+                    user: myName, text: val, color: count % 12, up: 0, down: 0, voters: {}
+                });
+            }, { onlyOnce: true });
+            document.getElementById('correction-input').value = "";
+        };
+
+        window.vote = (noteId, type) => {
+            const noteRef = ref(db, `${myKlas}/notes/${noteId}`);
+            onValue(noteRef, (snap) => {
+                const data = snap.val();
+                const vId = myName.replace(/\W/g, '');
+                if(data.voters && data.voters[vId]) return;
+                let up = {};
+                up[type] = (data[type] || 0) + 1;
+                up[`voters/${vId}`] = { n: myName, t: type };
+                update(noteRef, up);
+            }, { onlyOnce: true });
+        };
+
+        function startListeners() {
+            // Zin luisteren
+            onValue(ref(db, `${myKlas}/current_sentence`), (snap) => {
+                if(snap.exists()) {
+                    document.getElementById('current-sentence').innerText = snap.val().text;
+                    if(userRole === 'student') audioPing.play().catch(() => {});
+                }
+            });
+
+            // Presence luisteren (alleen voor OC)
+            if(userRole === 'oc') {
+                onValue(ref(db, `${myKlas}/presence`), (snap) => {
+                    const count = snap.size || 0;
+                    document.getElementById('presence-counter').innerText = `LIVE: ${count} STUDENTEN`;
+                });
+            }
+
+            // Notes luisteren
+            onValue(ref(db, `${myKlas}/notes`), (snap) => {
+                const board = document.getElementById('prikbord');
+                board.innerHTML = "";
+                snap.forEach(child => {
+                    const id = child.key; const d = child.val();
+                    let ups = []; let downs = [];
+                    if(d.voters) Object.values(d.voters).forEach(v => {
+                        if(v.t === 'up') ups.push(v.n); else downs.push(v.n);
+                    });
+                    const note = document.createElement('div');
+                    note.className = `sticky-note color-${d.color} flex flex-col`;
+                    note.innerHTML = `
+                        <div class="text-[10px] font-black uppercase text-slate-400 mb-3 border-b border-black/5 pb-1">${d.user}</div>
+                        <div class="text-sm font-semibold text-slate-800 leading-snug flex-1">${d.text}</div>
+                        <div class="mt-4 pt-3 border-t border-black/5 flex justify-between gap-2">
+                            <button onclick="vote('${id}', 'up')" class="text-xs text-left">
+                                👍 ${d.up || 0} <div class="mt-1">${ups.map(n => `<span class="thumb-tag">${n}</span>`).join('')}</div>
+                            </button>
+                            <button onclick="vote('${id}', 'down')" class="text-xs text-right">
+                                👎 ${d.down || 0} <div class="mt-1">${downs.map(n => `<span class="thumb-tag">${n}</span>`).join('')}</div>
+                            </button>
+                        </div>
+                    `;
+                    board.appendChild(note);
+                });
+            });
+        }
+
+        window.clearBoard = () => { if(confirm("Volledige reset?")) remove(ref(db, `${myKlas}/notes`)); };
+    </script>
+</body>
+</html>
